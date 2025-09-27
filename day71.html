@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>2035년 1분기 카페 운영 성과 보고서 (시뮬레이션)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #f7f7f9; }
+        .data-card { transition: transform 0.3s, box-shadow 0.3s; }
+        .data-card:hover { transform: translateY(-3px); box-shadow: 0 10px 15px rgba(0, 0, 0, 0.1); }
+        .tab-active { border-bottom: 3px solid #6366f1; color: #4338ca; font-weight: 600; }
+        .tab { transition: all 0.2s; }
+    </style>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'primary-blue': '#6366f1',
+                        'secondary-green': '#10b981',
+                        'accent-red': '#ef4444',
+                    }
+                }
+            }
+        }
+
+        // 2035년 1월~3월 월별 데이터 (단위: 만 원, 명, %)
+        // 매출(만원), 순이익(만원), 고객수(명), 객단가(원), 순이익률(%), 광고비(만원), ROI(%)
+        const monthlyData = {
+            '2035-01': { month: '1월', weeks: 4.4, sales: 3719, profit: 436, customers: 507, avgTicket: 73353, profitRatio: 11.72, adCost: 435, roi: 100.23, comment: '객단가 고점 및 과도한 광고비 집행으로 순이익률 최저. (일회성 매출 추정)' },
+            '2035-02': { month: '2월', weeks: 4.0, sales: 3411, profit: 617, customers: 767, avgTicket: 44471, profitRatio: 18.09, adCost: 244, roi: 252.87, comment: '광고비 효율 극대화로 순이익률 최고 달성. 고객수 급증.' },
+            '2035-03': { month: '3월', weeks: 4.4, sales: 2234, profit: 283, customers: 472, avgTicket: 47330, profitRatio: 12.67, adCost: 168, roi: 0, comment: '고객수 및 매출 급락. 광고비 삭감 영향으로 분석.' },
+        };
+
+        const WEEKS_IN_MONTH = 4.3; // 일반적인 평균 주차
+
+        /**
+         * 숫자를 한국 통화 형식으로 변환합니다.
+         * @param {number} number
+         * @returns {string}
+         */
+        function formatNumber(number, suffix = '') {
+            if (number === 0) return 'N/A';
+            // 소수점 둘째 자리에서 반올림하여 첫째 자리까지 표시
+            const roundedNumber = Math.round(number * 10) / 10; 
+            return new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 1 }).format(roundedNumber) + suffix;
+        }
+
+        /**
+         * 선택된 월의 데이터를 기반으로 주간 평균을 계산하고 UI를 업데이트합니다.
+         * @param {string} monthKey - '2035-01', '2035-02' 등
+         */
+        function updateReport(monthKey) {
+            const data = monthlyData[monthKey];
+            const weeklyAvg = data.weeks || WEEKS_IN_MONTH; // 해당 월의 실제 주차를 사용하거나 평균 주차 사용
+
+            // 1. 탭 활성화 상태 업데이트
+            document.querySelectorAll('.month-tab').forEach(tab => {
+                tab.classList.remove('tab-active');
+                tab.classList.add('text-gray-500', 'hover:text-primary-blue');
+            });
+            document.getElementById(`tab-${monthKey}`).classList.add('tab-active');
+            document.getElementById(`tab-${monthKey}`).classList.remove('text-gray-500', 'hover:text-primary-blue');
+
+            // 2. 주요 월별 요약 업데이트
+            document.getElementById('monthly-comment').textContent = `[${data.month} 요약]: ${data.comment}`;
+            document.getElementById('monthly-sales').textContent = formatNumber(data.sales, ' 만원');
+            document.getElementById('monthly-profit').textContent = formatNumber(data.profit, ' 만원');
+            document.getElementById('monthly-customers').textContent = formatNumber(data.customers, ' 명');
+            document.getElementById('monthly-ratio').textContent = data.profitRatio > 0 ? `${data.profitRatio.toFixed(2)} %` : 'N/A';
+            
+            // 3. 주간 시뮬레이션 데이터 계산 및 테이블 업데이트
+            const weeklySales = data.sales * 10000 / weeklyAvg; // 만원 -> 원
+            const weeklyProfit = data.profit * 10000 / weeklyAvg; // 만원 -> 원
+            const weeklyCustomers = data.customers / weeklyAvg;
+            const weeklyAdCost = data.adCost / weeklyAvg; // 만원
+            const weeklyAvgTicket = data.avgTicket; // 객단가는 주간/월간 동일 가정
+
+            const tableBody = document.getElementById('weekly-report-body');
+            tableBody.innerHTML = '';
+
+            // 주간 데이터 (시뮬레이션)
+            for (let i = 1; i <= Math.ceil(data.weeks); i++) {
+                const row = document.createElement('tr');
+                row.className = 'border-b hover:bg-indigo-50/50';
+                
+                // 2월은 4주차까지만 시뮬레이션 (4.0주)
+                if (data.month === '2월' && i > 4) continue;
+                if (i > 5) continue; // 최대 5주차까지만 표시 (1월, 3월)
+
+                row.innerHTML = `
+                    <td class="px-6 py-3 font-medium text-gray-900">${data.month} ${i}주차</td>
+                    <td class="px-6 py-3 text-right">${formatNumber(weeklySales / 10000)} 만원</td>
+                    <td class="px-6 py-3 text-right">${formatNumber(weeklyProfit / 10000)} 만원</td>
+                    <td class="px-6 py-3 text-right">${formatNumber(weeklyCustomers)} 명</td>
+                    <td class="px-6 py-3 text-right">${formatNumber(weeklyAvgTicket)} 원</td>
+                    <td class="px-6 py-3 text-right">${weeklyAdCost > 0 ? formatNumber(weeklyAdCost) + ' 만원' : '-'}</td>
+                `;
+                tableBody.appendChild(row);
+            }
+            
+            // 4. 리포트 제목 업데이트
+            document.getElementById('report-title-month').textContent = `${data.month} 주간 운영 성과 (시뮬레이션)`;
+
+            // 5. 다음 달 계획 요약 업데이트
+            let planText = '';
+            if (monthKey === '2035-01') planText = '2월 목표: 광고비 효율 유지하며 순이익률 15% 이상 달성. (결과: 성공)';
+            else if (monthKey === '2035-02') planText = '3월 목표: 고객 유입량 유지 및 매출 3,000만 원 회복. (결과: 실패)';
+            else if (monthKey === '2035-03') planText = '1분기 결론: 객단가 50,000원 이상 회복 및 월 매출 3,000만 원 안정화를 위한 2분기 전략 수립 필요.';
+            
+            document.getElementById('next-plan').textContent = planText;
+        }
+
+        // 초기 로딩: 1월 데이터로 시작
+        document.addEventListener('DOMContentLoaded', () => {
+            updateReport('2035-01');
+            
+            // 탭 이벤트 리스너 추가
+            document.querySelectorAll('.month-tab').forEach(tab => {
+                tab.addEventListener('click', (e) => {
+                    const monthKey = e.target.dataset.month;
+                    updateReport(monthKey);
+                });
+            });
+        });
+
+    </script>
+</head>
+<body class="p-4 md:p-8">
+    <div class="max-w-6xl mx-auto bg-white shadow-xl rounded-xl">
+        
+        <!-- Header -->
+        <header class="p-6 bg-primary-blue rounded-t-xl text-white">
+            <h1 class="text-3xl font-bold">💰 2035년 1분기 (1월~3월) 카페 운영 성과 분석</h1>
+            <p class="text-primary-blue-200 mt-1">월별 데이터를 주간 평균으로 시뮬레이션한 보고서입니다. (1분기 확정)</p>
+        </header>
+
+        <!-- Month Selector Tabs -->
+        <div class="border-b border-gray-200 bg-gray-50/50">
+            <nav class="flex space-x-2 md:space-x-4 px-6 pt-4 text-sm md:text-base">
+                <button class="month-tab py-2 px-3 md:px-4 border-b-2 border-transparent text-gray-500 hover:text-primary-blue" data-month="2035-01" id="tab-2035-01">1월</button>
+                <button class="month-tab py-2 px-3 md:px-4 border-b-2 border-transparent text-gray-500 hover:text-primary-blue" data-month="2035-02" id="tab-2035-02">2월</button>
+                <button class="month-tab py-2 px-3 md:px-4 border-b-2 border-transparent text-gray-500 hover:text-primary-blue" data-month="2035-03" id="tab-2035-03">3월</button>
+            </nav>
+        </div>
+
+        <div class="p-6 md:p-8 space-y-8">
+            <!-- Key Monthly Metrics -->
+            <div class="bg-indigo-50/50 p-4 md:p-6 rounded-lg shadow-inner">
+                <h2 class="text-xl font-semibold text-primary-blue mb-3">월별 주요 요약</h2>
+                <p id="monthly-comment" class="text-gray-700 italic text-sm mb-4"></p>
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                    <div class="data-card bg-white p-4 rounded-lg shadow-md border-t-4 border-primary-blue">
+                        <p class="text-sm text-gray-500">총 매출</p>
+                        <p id="monthly-sales" class="text-2xl font-bold text-gray-900 mt-1"></p>
+                    </div>
+                    <div class="data-card bg-white p-4 rounded-lg shadow-md border-t-4 border-secondary-green">
+                        <p class="text-sm text-gray-500">총 순이익</p>
+                        <p id="monthly-profit" class="text-2xl font-bold text-gray-900 mt-1"></p>
+                    </div>
+                    <div class="data-card bg-white p-4 rounded-lg shadow-md border-t-4 border-primary-blue">
+                        <p class="text-sm text-gray-500">총 고객수</p>
+                        <p id="monthly-customers" class="text-2xl font-bold text-gray-900 mt-1"></p>
+                    </div>
+                    <div class="data-card bg-white p-4 rounded-lg shadow-md border-t-4 border-secondary-green">
+                        <p class="text-sm text-gray-500">순이익률</p>
+                        <p id="monthly-ratio" class="text-2xl font-bold text-secondary-green mt-1"></p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Weekly Simulated Report Table -->
+            <div class="overflow-x-auto bg-white rounded-lg shadow-md p-4">
+                <h2 class="text-2xl font-bold text-gray-800 mb-4" id="report-title-month">1월 주간 운영 성과 (시뮬레이션)</h2>
+                <table class="min-w-full divide-y divide-gray-200">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">주차</th>
+                            <th scope="col" class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">주간 매출 (평균)</th>
+                            <th scope="col" class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">주간 순이익 (평균)</th>
+                            <th scope="col" class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">주간 고객수 (평균)</th>
+                            <th scope="col" class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">평균 객단가</th>
+                            <th scope="col" class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">주간 광고비 (평균)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="weekly-report-body" class="bg-white divide-y divide-gray-200">
+                        <!-- Data will be inserted here by JavaScript -->
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Action Plan / Next Month -->
+            <div class="p-4 md:p-6 bg-indigo-50 border-l-4 border-primary-blue rounded-lg shadow-md">
+                <h3 class="text-lg font-semibold text-primary-blue mb-2">다음 기간 중점 계획 및 제언</h3>
+                <p id="next-plan" class="text-gray-700"></p>
+            </div>
+            
+            <!-- Disclaimer -->
+            <div class="text-xs text-gray-500 mt-4 pt-4 border-t">
+                *본 보고서의 주간 데이터는 월별 총계를 기반으로 평균 주 수(약 4.3주)로 나눈 **시뮬레이션 값**입니다. 실제 주간 변동성을 반영하지 않으며, 정확한 분석을 위해서는 일별 데이터 확보가 필수적입니다.
+            </div>
+        </div>
+
+    </div>
+</body>
+</html>
