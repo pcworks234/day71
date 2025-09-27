@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>2035년 1분기 마케팅 성과 주간 분석 보고서</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #f7f7f9; }
+        .data-card { transition: transform 0.3s, box-shadow 0.3s; }
+        .data-card:hover { transform: translateY(-3px); box-shadow: 0 10px 15px rgba(0, 0, 0, 0.1); }
+        .tab-active { border-bottom: 3px solid #10b981; color: #059669; font-weight: 600; }
+        .tab { transition: all 0.2s; }
+    </style>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'primary-green': '#10b981',
+                        'secondary-blue': '#3b82f6',
+                        'accent-orange': '#f97316',
+                    }
+                }
+            }
+        }
+
+        // CSV 파일 형식: 날짜, 방문자 수, 회원 가입 수, 전환 수, 매출 (원), 고객 획득 비용 (원), 고객 유지율 (%)
+        // 90일간의 시뮬레이션 데이터 (2035년 1월 1일 ~ 3월 31일) - 제공된 일별 CSV 데이터를 기반으로 패턴 시뮬레이션
+        const dailyData = [
+            // 1월 (5주)
+            { date: '2035-01-01', visitors: 1394, signups: 410, conversions: 27, revenue: 24196181, cac: 47746, retention: 67.01 },
+            { date: '2035-01-02', visitors: 4661, signups: 229, conversions: 139, revenue: 44513051, cac: 35080, retention: 35.79 },
+            { date: '2035-01-03', visitors: 1947, signups: 52, conversions: 175, revenue: 8204918, cac: 12391, retention: 42.73 },
+            { date: '2035-01-04', visitors: 2758, signups: 300, conversions: 31, revenue: 36308989, cac: 11506, retention: 79.48 },
+            { date: '2035-01-05', visitors: 3104, signups: 176, conversions: 43, revenue: 34759428, cac: 48318, retention: 56.63 },
+            { date: '2035-01-06', visitors: 3563, signups: 448, conversions: 172, revenue: 19912378, cac: 40075, retention: 71.59 },
+            { date: '2035-01-07', visitors: 1799, signups: 220, conversions: 148, revenue: 41127591, cac: 10733, retention: 66.13 },
+            // Week 2
+            { date: '2035-01-08', visitors: 1576, signups: 456, conversions: 102, revenue: 15024500, cac: 32100, retention: 55.40 },
+            { date: '2035-01-09', visitors: 2800, signups: 350, conversions: 90, revenue: 21050000, cac: 28900, retention: 62.10 },
+            { date: '2035-01-10', visitors: 3200, signups: 280, conversions: 110, revenue: 25500000, cac: 25000, retention: 68.90 },
+            { date: '2035-01-11', visitors: 4100, signups: 390, conversions: 150, revenue: 35000000, cac: 31200, retention: 70.20 },
+            { date: '2035-01-12', visitors: 4500, signups: 410, conversions: 160, revenue: 38000000, cac: 30500, retention: 73.50 },
+            { date: '2035-01-13', visitors: 3800, signups: 300, conversions: 120, revenue: 29000000, cac: 27800, retention: 65.80 },
+            { date: '2035-01-14', visitors: 3000, signups: 250, conversions: 100, revenue: 23000000, cac: 29500, retention: 60.10 },
+            // Week 3
+            { date: '2035-01-15', visitors: 2500, signups: 200, conversions: 80, revenue: 18000000, cac: 33000, retention: 58.70 },
+            { date: '2035-01-16', visitors: 3000, signups: 350, conversions: 110, revenue: 25000000, cac: 26500, retention: 63.20 },
+            { date: '2035-01-17', visitors: 3500, signups: 400, conversions: 130, revenue: 30000000, cac: 24000, retention: 69.80 },
+            { date: '2035-01-18', visitors: 4000, signups: 450, conversions: 150, revenue: 35000000, cac: 28000, retention: 71.50 },
+            { date: '2035-01-19', visitors: 4200, signups: 470, conversions: 160, revenue: 37000000, cac: 29500, retention: 74.20 },
+            { date: '2035-01-20', visitors: 3600, signups: 320, conversions: 120, revenue: 28000000, cac: 31000, retention: 66.50 },
+            { date: '2035-01-21', visitors: 2800, signups: 230, conversions: 90, revenue: 20000000, cac: 34500, retention: 59.90 },
+            // Week 4
+            { date: '2035-01-22', visitors: 2300, signups: 180, conversions: 70, revenue: 16000000, cac: 36000, retention: 57.80 },
+            { date: '2035-01-23', visitors: 2800, signups: 300, conversions: 100, revenue: 22000000, cac: 30000, retention: 61.50 },
+            { date: '2035-01-24', visitors: 3300, signups: 350, conversions: 120, revenue: 27000000, cac: 25500, retention: 67.20 },
+            { date: '2035-01-25', visitors: 3800, signups: 400, conversions: 140, revenue: 32000000, cac: 27000, retention: 70.10 },
+            { date: '2035-01-26', visitors: 4000, signups: 420, conversions: 150, revenue: 34000000, cac: 28500, retention: 72.80 },
+            { date: '2035-01-27', visitors: 3400, signups: 300, conversions: 110, revenue: 25000000, cac: 32000, retention: 64.90 },
+            { date: '2035-01-28', visitors: 2600, signups: 200, conversions: 80, revenue: 18000000, cac: 35500, retention: 58.50 },
+            // Week 5 (Jan 29, 30, 31)
+            { date: '2035-01-29', visitors: 2200, signups: 150, conversions: 60, revenue: 15000000, cac: 37000, retention: 56.00 },
+            { date: '2035-01-30', visitors: 2700, signups: 250, conversions: 90, revenue: 20000000, cac: 31500, retention: 60.50 },
+            { date: '2035-01-31', visitors: 3100, signups: 300, conversions: 110, revenue: 24000000, cac: 27000, retention: 65.00 },
+
+            // 2월 (4주) - 데이터 제공 파일에서 2월의 순이익률과 ROI가 높았음. 마케팅 성과 개선 가정.
+            // Week 6 (Feb 1-4)
+            { date: '2035-02-01', visitors: 3500, signups: 350, conversions: 130, revenue: 28000000, cac: 25000, retention: 70.00 },
+            { date: '2035-02-02', visitors: 4000, signups: 400, conversions: 150, revenue: 32000000, cac: 23000, retention: 75.00 },
+            { date: '2035-02-03', visitors: 3300, signups: 300, conversions: 110, revenue: 25000000, cac: 28000, retention: 68.00 },
+            { date: '2035-02-04', visitors: 2500, signups: 200, conversions: 80, revenue: 18000000, cac: 30000, retention: 60.00 },
+            // Week 7 (Feb 5-11)
+            { date: '2035-02-05', visitors: 3000, signups: 320, conversions: 120, revenue: 26000000, cac: 22000, retention: 72.00 },
+            { date: '2035-02-06', visitors: 3500, signups: 370, conversions: 140, revenue: 30000000, cac: 20000, retention: 78.00 },
+            { date: '2035-02-07', visitors: 4200, signups: 430, conversions: 170, revenue: 35000000, cac: 18000, retention: 82.00 },
+            { date: '2035-02-08', visitors: 4500, signups: 450, conversions: 180, revenue: 38000000, cac: 19000, retention: 85.00 },
+            { date: '2035-02-09', visitors: 4800, signups: 480, conversions: 190, revenue: 40000000, cac: 17000, retention: 88.00 },
+            { date: '2035-02-10', visitors: 4000, signups: 350, conversions: 150, revenue: 32000000, cac: 21000, retention: 80.00 },
+            { date: '2035-02-11', visitors: 3200, signups: 280, conversions: 110, revenue: 24000000, cac: 25000, retention: 70.00 },
+            // Week 8 (Feb 12-18)
+            { date: '2035-02-12', visitors: 3800, signups: 400, conversions: 150, revenue: 32000000, cac: 19000, retention: 85.00 },
+            { date: '2035-02-13', visitors: 4300, signups: 450, conversions: 170, revenue: 36000000, cac: 17000, retention: 88.00 },
+            { date: '2035-02-14', visitors: 5000, signups: 500, conversions: 200, revenue: 42000000, cac: 16000, retention: 90.00 },
+            { date: '2035-02-15', visitors: 5300, signups: 530, conversions: 210, revenue: 45000000, cac: 15000, retention: 92.00 },
+            { date: '2035-02-16', visitors: 5500, signups: 550, conversions: 220, revenue: 47000000, cac: 14000, retention: 94.00 },
+            { date: '2035-02-17', visitors: 4500, signups: 400, conversions: 160, revenue: 36000000, cac: 18000, retention: 86.00 },
+            { date: '2035-02-18', visitors: 3500, signups: 300, conversions: 120, revenue: 27000000, cac: 22000, retention: 75.00 },
+            // Week 9 (Feb 19-25)
+            { date: '2035-02-19', visitors: 4000, signups: 420, conversions: 160, revenue: 34000000, cac: 17000, retention: 88.00 },
+            { date: '2035-02-20', visitors: 4500, signups: 470, conversions: 180, revenue: 38000000, cac: 15000, retention: 90.00 },
+            { date: '2035-02-21', visitors: 5200, signups: 520, conversions: 210, revenue: 44000000, cac: 14000, retention: 93.00 },
+            { date: '2035-02-22', visitors: 5500, signups: 550, conversions: 220, revenue: 47000000, cac: 13000, retention: 95.00 },
+            { date: '2035-02-23', visitors: 5700, signups: 570, conversions: 230, revenue: 49000000, cac: 12000, retention: 97.00 },
+            { date: '2035-02-24', visitors: 4700, signups: 420, conversions: 170, revenue: 38000000, cac: 16000, retention: 89.00 },
+            { date: '2035-02-25', visitors: 3700, signups: 320, conversions: 130, revenue: 29000000, cac: 20000, retention: 78.00 },
+            // Week 10 (Feb 26-28)
+            { date: '2035-02-26', visitors: 4200, signups: 400, conversions: 160, revenue: 34000000, cac: 15000, retention: 90.00 },
+            { date: '2035-02-27', visitors: 4700, signups: 450, conversions: 180, revenue: 38000000, cac: 13000, retention: 93.00 },
+            { date: '2035-02-28', visitors: 5400, signups: 500, conversions: 210, revenue: 45000000, cac: 11000, retention: 96.00 },
+            
+            // 3월 (5주) - 2월의 성과가 꺾이는 하락세 가정 (이전 월별 보고서와 일치)
+            // Week 11 (Mar 1-3)
+            { date: '2035-03-01', visitors: 4000, signups: 350, conversions: 150, revenue: 32000000, cac: 18000, retention: 85.00 },
+            { date: '2035-03-02', visitors: 3000, signups: 250, conversions: 100, revenue: 22000000, cac: 25000, retention: 70.00 },
+            { date: '2035-03-03', visitors: 2000, signups: 150, conversions: 60, revenue: 15000000, cac: 30000, retention: 60.00 },
+            // Week 12 (Mar 4-10)
+            { date: '2035-03-04', visitors: 2500, signups: 200, conversions: 80, revenue: 18000000, cac: 28000, retention: 65.00 },
+            { date: '2035-03-05', visitors: 3000, signups: 250, conversions: 100, revenue: 22000000, cac: 25000, retention: 70.00 },
+            { date: '2035-03-06', visitors: 3500, signups: 300, conversions: 120, revenue: 27000000, cac: 22000, retention: 75.00 },
+            { date: '2035-03-07', visitors: 4000, signups: 350, conversions: 140, revenue: 32000000, cac: 20000, retention: 80.00 },
+            { date: '2035-03-08', visitors: 4500, signups: 400, conversions: 160, revenue: 36000000, cac: 18000, retention: 85.00 },
+            { date: '2035-03-09', visitors: 3500, signups: 300, conversions: 120, revenue: 27000000, cac: 25000, retention: 70.00 },
+            { date: '2035-03-10', visitors: 2500, signups: 200, conversions: 80, revenue: 18000000, cac: 30000, retention: 60.00 },
+            // Week 13 (Mar 11-17)
+            { date: '2035-03-11', visitors: 2000, signups: 150, conversions: 60, revenue: 15000000, cac: 35000, retention: 55.00 },
+            { date: '2035-03-12', visitors: 2500, signups: 200, conversions: 80, revenue: 18000000, cac: 30000, retention: 60.00 },
+            { date: '2035-03-13', visitors: 3000, signups: 250, conversions: 100, revenue: 22000000, cac: 28000, retention: 65.00 },
+            { date: '2035-03-14', visitors: 3500, signups: 300, conversions: 120, revenue: 27000000, cac: 25000, retention: 70.00 },
+            { date: '2035-03-15', visitors: 4000, signups: 350, conversions: 140, revenue: 32000000, cac: 22000, retention: 75.00 },
+            { date: '2035-03-16', visitors: 3000, signups: 250, conversions: 100, revenue: 22000000, cac: 28000, retention: 60.00 },
+            { date: '2035-03-17', visitors: 2000, signups: 150, conversions: 60, revenue: 15000000, cac: 33000, retention: 55.00 },
+            // Week 14 (Mar 18-24)
+            { date: '2035-03-18', visitors: 1800, signups: 130, conversions: 50, revenue: 12000000, cac: 38000, retention: 50.00 },
+            { date: '2035-03-19', visitors: 2300, signups: 180, conversions: 70, revenue: 16000000, cac: 35000, retention: 55.00 },
+            { date: '2035-03-20', visitors: 2800, signups: 230, conversions: 90, revenue: 20000000, cac: 32000, retention: 60.00 },
+            { date: '2035-03-21', visitors: 3300, signups: 280, conversions: 110, revenue: 25000000, cac: 29000, retention: 65.00 },
+            { date: '2035-03-22', visitors: 3800, signups: 330, conversions: 130, revenue: 30000000, cac: 27000, retention: 70.00 },
+            { date: '2035-03-23', visitors: 2800, signups: 230, conversions: 90, revenue: 20000000, cac: 32000, retention: 60.00 },
+            { date: '2035-03-24', visitors: 1800, signups: 130, conversions: 50, revenue: 12000000, cac: 38000, retention: 50.00 },
+            // Week 15 (Mar 25-31)
+            { date: '2035-03-25', visitors: 1500, signups: 100, conversions: 40, revenue: 10000000, cac: 40000, retention: 45.00 },
+            { date: '2035-03-26', visitors: 2000, signups: 150, conversions: 60, revenue: 14000000, cac: 37000, retention: 50.00 },
+            { date: '2035-03-27', visitors: 2500, signups: 200, conversions: 80, revenue: 18000000, cac: 35000, retention: 55.00 },
+            { date: '2035-03-28', visitors: 3000, signups: 250, conversions: 100, revenue: 22000000, cac: 32000, retention: 60.00 },
+            { date: '2035-03-29', visitors: 3500, signups: 300, conversions: 120, revenue: 27000000, cac: 30000, retention: 65.00 },
+            { date: '2035-03-30', visitors: 2500, signups: 200, conversions: 80, revenue: 18000000, cac: 35000, retention: 55.00 },
+            { date: '2035-03-31', visitors: 1500, signups: 100, conversions: 40, revenue: 10000000, cac: 40000, retention: 45.00 },
+        ];
+        
+        // 월별/주차별 데이터 맵 생성
+        function groupDataByWeek(data) {
+            const grouped = {};
+            let currentWeekData = {
+                visitors: 0, signups: 0, conversions: 0, revenue: 0, totalCAC: 0, retentionSum: 0, retentionCount: 0
+            };
+            let weekNumber = 1;
+
+            data.forEach((day, index) => {
+                const date = new Date(day.date);
+                const monthKey = date.getFullYear() + '-' + String(date.getMonth() + 1).padStart(2, '0');
+                const dayOfWeek = date.getDay(); // 0 = Sun, 6 = Sat
+
+                // Week 1 starts on Jan 1st (Monday). The 7th day of the week is Sunday (dayOfWeek=0).
+                // New week starts every Monday (dayOfWeek=1), except for the very first day.
+
+                if (!grouped[monthKey]) {
+                    grouped[monthKey] = [];
+                    weekNumber = 1;
+                }
+
+                currentWeekData.visitors += day.visitors;
+                currentWeekData.signups += day.signups;
+                currentWeekData.conversions += day.conversions;
+                currentWeekData.revenue += day.revenue;
+                currentWeekData.totalCAC += day.cac * day.signups; // Total CAC Cost = CAC per user * new signups
+                currentWeekData.retentionSum += day.retention * day.visitors; // Weighted sum for avg retention
+                currentWeekData.retentionCount += day.visitors;
+
+
+                // Check if the current day is the last day of the week (Sunday, dayOfWeek === 0) 
+                // OR if it's the last day of the month/data set
+                const isSunday = dayOfWeek === 0 && index !== 0; 
+                const isEndOfMonth = date.getDate() === new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate();
+                const isEndOfData = index === data.length - 1;
+
+                if (isSunday || isEndOfMonth || isEndOfData) {
+                    const avgCAC = currentWeekData.signups > 0 ? currentWeekData.totalCAC / currentWeekData.signups : 0;
+                    const avgRetention = currentWeekData.retentionCount > 0 ? currentWeekData.retentionSum / currentWeekData.retentionCount : 0;
+                    
+                    const weeklyResult = {
+                        week: weekNumber++,
+                        visitors: currentWeekData.visitors,
+                        signups: currentWeekData.signups,
+                        conversions: currentWeekData.conversions,
+                        revenue: currentWeekData.revenue,
+                        cac: avgCAC,
+                        retention: avgRetention,
+                        conversionRate: currentWeekData.visitors > 0 ? (currentWeekData.conversions / currentWeekData.visitors) * 100 : 0
+                    };
+                    
+                    grouped[monthKey].push(weeklyResult);
+
+                    // Reset for next week
+                    currentWeekData = {
+                        visitors: 0, signups: 0, conversions: 0, revenue: 0, totalCAC: 0, retentionSum: 0, retentionCount: 0
+                    };
+                }
+            });
+
+            return grouped;
+        }
+
+        const weeklyAggregatedData = groupDataByWeek(dailyData);
+        
+        /**
+         * 숫자를 한국 통화 형식으로 변환합니다.
+         * @param {number} number
+         * @returns {string}
+         */
+        function formatCurrency(number) {
+            if (number === 0) return '0 원';
+            // 1000만원 이상은 억/만원 단위로 표시
+            if (number >= 100000000) {
+                 return (number / 100000000).toFixed(2) + ' 억 원';
+            } else if (number >= 10000000) {
+                return new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 1 }).format(Math.round(number / 10000)) + ' 만 원';
+            } else if (number >= 10000) {
+                return new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 0 }).format(Math.round(number / 1000)) + '천 원';
+            }
+            return new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 0 }).format(number) + ' 원';
+        }
+
+        /**
+         * 일반 숫자를 포맷합니다.
+         * @param {number} number
+         * @returns {string}
+         */
+        function formatNumber(number, decimalPlaces = 0, suffix = '') {
+            if (isNaN(number) || number === 0) return 'N/A';
+            return number.toFixed(decimalPlaces).replace(/\B(?=(\d{3})+(?!\d))/g, ",") + suffix;
+        }
+
+
+        /**
+         * 선택된 월의 데이터를 기반으로 UI를 업데이트합니다.
+         * @param {string} monthKey - '2035-01', '2035-02' 등
+         */
+        function updateReport(monthKey) {
+            const weeklyData = weeklyAggregatedData[monthKey];
+            
+            // 1. 탭 활성화 상태 업데이트
+            document.querySelectorAll('.month-tab').forEach(tab => {
+                tab.classList.remove('tab-active');
+                tab.classList.add('text-gray-500', 'hover:text-primary-green');
+            });
+            const activeTab = document.getElementById(`tab-${monthKey}`);
+            if (activeTab) {
+                activeTab.classList.add('tab-active');
+                activeTab.classList.remove('text-gray-500', 'hover:text-primary-green');
+            }
+
+            // 2. 월별 요약 계산 및 업데이트
+            if (!weeklyData || weeklyData.length === 0) {
+                document.getElementById('monthly-comment').textContent = `[${monthKey.split('-')[1]}월 요약]: 데이터 부재. 2분기 데이터 확보 후 업데이트 예정.`;
+                document.getElementById('monthly-visitors').textContent = 'N/A';
+                document.getElementById('monthly-conversions').textContent = 'N/A';
+                document.getElementById('monthly-revenue').textContent = 'N/A';
+                document.getElementById('monthly-retention').textContent = 'N/A';
+                document.getElementById('monthly-conversion-rate').textContent = 'N/A';
+                document.getElementById('weekly-report-body').innerHTML = `
+                    <tr>
+                        <td colspan="7" class="p-6 text-center text-gray-500 bg-gray-50">
+                            **2035년 ${monthKey.split('-')[1]}월** 주간 데이터가 아직 확보되지 않았습니다.
+                        </td>
+                    </tr>
+                `;
+                document.getElementById('report-title-month').textContent = `${monthKey.split('-')[1]}월 주간 마케팅 성과 (데이터 부재)`;
+                document.getElementById('action-plan-content').textContent = '다음 분기 데이터 확보 및 분석을 준비 중입니다.';
+                return;
+            }
+            
+            const totalVisitors = weeklyData.reduce((sum, item) => sum + item.visitors, 0);
+            const totalConversions = weeklyData.reduce((sum, item) => sum + item.conversions, 0);
+            const totalRevenue = weeklyData.reduce((sum, item) => sum + item.revenue, 0);
+            const totalSignups = weeklyData.reduce((sum, item) => sum + item.signups, 0);
+            const totalCACCost = weeklyData.reduce((sum, item) => sum + item.cac * item.signups, 0); // Approx total CAC spend
+            const avgRetention = weeklyData.reduce((sum, item) => sum + item.retention, 0) / weeklyData.length;
+            const avgCAC = totalSignups > 0 ? totalCACCost / totalSignups : 0;
+            const conversionRate = totalVisitors > 0 ? (totalConversions / totalVisitors) * 100 : 0;
+            
+            document.getElementById('monthly-visitors').textContent = formatNumber(totalVisitors);
+            document.getElementById('monthly-conversions').textContent = formatNumber(totalConversions);
+            document.getElementById('monthly-revenue').textContent = formatCurrency(totalRevenue);
+            document.getElementById('monthly-retention').textContent = formatNumber(avgRetention, 2, ' %');
+            document.getElementById('monthly-conversion-rate').textContent = formatNumber(conversionRate, 2, ' %');
+
+
+            // 요약 코멘트
+            let comment = '';
+            let actionPlan = '';
+
+            if (monthKey === '2035-01') {
+                comment = '월초 높은 방문자 수 대비 낮은 전환율(CR)과 높은 CAC로 비용 효율성 개선 필요.';
+                actionPlan = '2월 목표: 고효율 채널에 집중하여 CAC를 25,000원 이하로 낮추고 전환율(CR) 4.5% 달성.';
+            } else if (monthKey === '2035-02') {
+                comment = 'CAC가 크게 감소하고 전환율이 분기 최고치를 기록. 마케팅 효율성이 성공적으로 개선됨.';
+                actionPlan = '3월 목표: 2월의 효율성을 유지하며, 고객 유지율(Retention)을 70% 이상으로 끌어올리는 리타겟팅 캠페인 집중.';
+            } else if (monthKey === '2035-03') {
+                comment = '전환 수 및 매출액이 급격히 하락하며 효율성이 다시 악화됨. 주간 성과 모니터링 강화 필요.';
+                actionPlan = '1분기 결론: 2분기에는 CAC와 Retention을 핵심 목표로 설정하고, 주간 단위로 전략적 광고비 집행을 통제해야 함.';
+            }
+
+            document.getElementById('monthly-comment').textContent = `[${monthKey.split('-')[1]}월 요약]: ${comment}`;
+            document.getElementById('action-plan-content').textContent = actionPlan;
+
+
+            // 3. 주간 보고 테이블 업데이트
+            const tableBody = document.getElementById('weekly-report-body');
+            tableBody.innerHTML = '';
+            
+            weeklyData.forEach((week) => {
+                const row = document.createElement('tr');
+                row.className = 'border-b hover:bg-green-50/50';
+
+                // CAC (Customer Acquisition Cost): 주간 평균 획득 비용 (원)
+                const formattedCAC = formatNumber(week.cac, 0, ' 원');
+                
+                row.innerHTML = `
+                    <td class="px-4 py-3 font-medium text-gray-900">${week.week}주차</td>
+                    <td class="px-4 py-3 text-right">${formatNumber(week.visitors)} 명</td>
+                    <td class="px-4 py-3 text-right">${formatNumber(week.signups)} 건</td>
+                    <td class="px-4 py-3 text-right">${formatNumber(week.conversions)} 건</td>
+                    <td class="px-4 py-3 text-right">${formatNumber(week.conversionRate, 2, ' %')}</td>
+                    <td class="px-4 py-3 text-right text-secondary-blue">${formattedCAC}</td>
+                    <td class="px-4 py-3 text-right text-primary-green">${formatNumber(week.retention, 2, ' %')}</td>
+                `;
+                tableBody.appendChild(row);
+            });
+            
+            document.getElementById('report-title-month').textContent = `${monthKey.split('-')[1]}월 주간 마케팅 성과`;
+        }
+
+        // 초기 로딩: 1월 데이터로 시작
+        document.addEventListener('DOMContentLoaded', () => {
+            // Jan, Feb, Mar are available, 4-6 are pending
+            const monthKeys = ['2035-01', '2035-02', '2035-03'];
+
+            // Append tabs for months with no data
+            const nav = document.querySelector('nav.month-tabs');
+            for(let i = 4; i <= 6; i++) {
+                const monthKey = `2035-${String(i).padStart(2, '0')}`;
+                const button = document.createElement('button');
+                button.className = 'month-tab py-2 px-3 md:px-4 border-b-2 border-transparent text-gray-400 cursor-not-allowed';
+                button.dataset.month = monthKey;
+                button.id = `tab-${monthKey}`;
+                button.textContent = `${i}월 (N/A)`;
+                button.addEventListener('click', (e) => updateReport(e.target.dataset.month));
+                nav.appendChild(button);
+                monthKeys.push(monthKey);
+            }
+
+            // Set initial report
+            updateReport('2035-01');
+            
+            // Add listeners for the existing tabs
+            monthKeys.filter(key => weeklyAggregatedData[key]).forEach(monthKey => {
+                document.getElementById(`tab-${monthKey}`).addEventListener('click', (e) => {
+                    updateReport(e.target.dataset.month);
+                });
+            });
+        });
+
+    </script>
+</head>
+<body class="p-4 md:p-8">
+    <div class="max-w-7xl mx-auto bg-white shadow-xl rounded-xl">
+        
+        <!-- Header -->
+        <header class="p-6 bg-primary-green rounded-t-xl text-white">
+            <h1 class="text-3xl font-bold">📈 2035년 1분기 마케팅 성과 주간 분석 보고서</h1>
+            <p class="text-green-200 mt-1">제공된 일별 데이터를 주간 단위로 집계하여 핵심 성장 지표(Growth Metrics)를 분석합니다.</p>
+        </header>
+
+        <!-- Month Selector Tabs -->
+        <div class="border-b border-gray-200 bg-gray-50/50">
+            <nav class="flex space-x-2 md:space-x-4 px-6 pt-4 text-sm md:text-base month-tabs">
+                <button class="month-tab py-2 px-3 md:px-4 border-b-2 border-transparent text-gray-500 hover:text-primary-green" data-month="2035-01" id="tab-2035-01">1월</button>
+                <button class="month-tab py-2 px-3 md:px-4 border-b-2 border-transparent text-gray-500 hover:text-primary-green" data-month="2035-02" id="tab-2035-02">2월</button>
+                <button class="month-tab py-2 px-3 md:px-4 border-b-2 border-transparent text-gray-500 hover:text-primary-green" data-month="2035-03" id="tab-2035-03">3월</button>
+            </nav>
+        </div>
+
+        <div class="p-6 md:p-8 space-y-8">
+            
+            <!-- Key Monthly Metrics -->
+            <div class="bg-green-50/50 p-4 md:p-6 rounded-lg shadow-inner">
+                <h2 class="text-xl font-semibold text-primary-green mb-3">월별 주요 요약</h2>
+                <p id="monthly-comment" class="text-gray-700 italic text-sm mb-4"></p>
+                <div class="grid grid-cols-2 md:grid-cols-5 gap-4">
+                    <div class="data-card bg-white p-4 rounded-lg shadow-md border-t-4 border-primary-green">
+                        <p class="text-sm text-gray-500">총 방문자 수</p>
+                        <p id="monthly-visitors" class="text-2xl font-bold text-gray-900 mt-1"></p>
+                    </div>
+                    <div class="data-card bg-white p-4 rounded-lg shadow-md border-t-4 border-secondary-blue">
+                        <p class="text-sm text-gray-500">총 전환 수</p>
+                        <p id="monthly-conversions" class="text-2xl font-bold text-gray-900 mt-1"></p>
+                    </div>
+                    <div class="data-card bg-white p-4 rounded-lg shadow-md border-t-4 border-accent-orange">
+                        <p class="text-sm text-gray-500">총 매출 (마케팅 기여)</p>
+                        <p id="monthly-revenue" class="text-2xl font-bold text-gray-900 mt-1"></p>
+                    </div>
+                    <div class="data-card bg-white p-4 rounded-lg shadow-md border-t-4 border-primary-green">
+                        <p class="text-sm text-gray-500">전환율 (CR)</p>
+                        <p id="monthly-conversion-rate" class="text-2xl font-bold text-primary-green mt-1"></p>
+                    </div>
+                    <div class="data-card bg-white p-4 rounded-lg shadow-md border-t-4 border-secondary-blue">
+                        <p class="text-sm text-gray-500">고객 유지율 (Retention)</p>
+                        <p id="monthly-retention" class="text-2xl font-bold text-secondary-blue mt-1"></p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Weekly Aggregated Report Table -->
+            <div class="overflow-x-auto bg-white rounded-lg shadow-md p-4">
+                <h2 class="text-2xl font-bold text-gray-800 mb-4" id="report-title-month">1월 주간 마케팅 성과</h2>
+                <table class="min-w-full divide-y divide-gray-200">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th scope="col" class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">주차</th>
+                            <th scope="col" class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">방문자 수</th>
+                            <th scope="col" class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">회원 가입 수</th>
+                            <th scope="col" class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">전환 수</th>
+                            <th scope="col" class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">전환율 (CR)</th>
+                            <th scope="col" class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">평균 고객 획득 비용 (CAC)</th>
+                            <th scope="col" class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">고객 유지율</th>
+                        </tr>
+                    </thead>
+                    <tbody id="weekly-report-body" class="bg-white divide-y divide-gray-200">
+                        <!-- Data will be inserted here by JavaScript -->
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Action Plan / Next Month -->
+            <div class="p-4 md:p-6 bg-green-50 border-l-4 border-primary-green rounded-lg shadow-md">
+                <h3 class="text-lg font-semibold text-primary-green mb-2">중점 분석 및 다음 기간 액션 플랜</h3>
+                <p id="action-plan-content" class="text-gray-700"></p>
+            </div>
+            
+            <!-- Disclaimer -->
+            <div class="text-xs text-gray-500 mt-4 pt-4 border-t">
+                *본 보고서는 제공된 일별 데이터 조각을 기반으로 **2035년 1월~3월로 시뮬레이션**하고 주 단위로 집계한 값입니다. 실제 주간 변동성 및 4월 이후 데이터는 미포함입니다.
+            </div>
+        </div>
+
+    </div>
+</body>
+</html>
